@@ -175,9 +175,27 @@ class TravelPredictorService:
 
         # Factor Breakdowns (Explainability)
         factors = []
+        
+        # 1. Airline Tier Factor
+        if airline_name in ["Turkish Airlines", "Emirates", "Qatar Airways", "Lufthansa"]:
+            factors.append(FactorImpact(
+                factor_name=f"{airline_name} (Tam Hizmet & Kalite Standardı)",
+                impact_type="increase",
+                percentage_impact=22.0,
+                description_tr="Gelişmiş ikram, bagaj politikası ve yüksek zamanında kalkış güvencesi fiyata dahildir."
+            ))
+        else:
+            factors.append(FactorImpact(
+                factor_name=f"{airline_name} (Düşük Maliyetli Model)",
+                impact_type="decrease",
+                percentage_impact=-15.0,
+                description_tr="Temel ekonomi bilet modeliyle maliyet avantajı sağlanmaktadır."
+            ))
+
+        # 2. Urgency Factor
         if days_left <= 7:
             factors.append(FactorImpact(
-                factor_name="Son Dakika Rezervasyonu",
+                factor_name="Son Dakika Rezervasyonu (Kritik)",
                 impact_type="increase",
                 percentage_impact=28.5,
                 description_tr=f"Kalkışa {days_left} gün kala bilet talebi yüksek olduğu için fiyat artış eğilimindedir."
@@ -189,7 +207,15 @@ class TravelPredictorService:
                 percentage_impact=-12.0,
                 description_tr="30 günden fazla süre olması erken rezervasyon taban fiyatlarını aktifleştirir."
             ))
+        else:
+            factors.append(FactorImpact(
+                factor_name=f"Standart Rezervasyon Penceresi ({days_left} Gün)",
+                impact_type="neutral",
+                percentage_impact=0.0,
+                description_tr="Bilet fiyatı olağan piyasa dengesinde seyretmektedir."
+            ))
 
+        # 3. Season & Calendar
         if is_holiday or month in [6, 7, 8]:
             factors.append(FactorImpact(
                 factor_name="Yüksek Sezon / Tatil Dönemi",
@@ -198,19 +224,20 @@ class TravelPredictorService:
                 description_tr="Yaz tatili ve bayram sezonlarında genel uçuş doluluğu fiyatları artırır."
             ))
 
+        # 4. Weekend / Weekday
         if is_weekend:
             factors.append(FactorImpact(
                 factor_name="Hafta Sonu Uçuşu (Cuma-Pazar)",
                 impact_type="increase",
                 percentage_impact=14.0,
-                description_tr="Hafta sonu uçuşları hafta içine göre %14 daha yüksek talep görür."
+                description_tr="Hafta sonu uçuşları hafta içine göre daha yüksek talep görür."
             ))
         else:
             factors.append(FactorImpact(
-                factor_name="Hafta İçi Uçuşu",
+                factor_name="Hafta İçi Uçuşu (Salı-Çarşamba)",
                 impact_type="decrease",
                 percentage_impact=-7.5,
-                description_tr="Salı ve Çarşamba günleri uçuşlar genelde daha ekonomiktir."
+                description_tr="Hafta içi uçuşları iş/turizm yoğunluğu azaldığı için daha ekonomiktir."
             ))
 
         if cabin != "Economy":
@@ -218,8 +245,9 @@ class TravelPredictorService:
                 factor_name=f"{cabin} Kabin Sınıfı",
                 impact_type="increase",
                 percentage_impact=85.0 if cabin == "Premium Economy" else 240.0,
-                description_tr="Lüks konfor ve bagaj hakları temel fiyata eklenmiştir."
+                description_tr="Lüks konfor ve VIP hizmetler temel fiyata eklenmiştir."
             ))
+
 
         total_price = round(pred_price * (req.passenger_count or 1), 2)
 
