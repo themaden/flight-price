@@ -1,6 +1,10 @@
 # GitHub Linguist Language Configuration
-*.py linguist-detectable=true
 *.ipynb linguist-detectable=true
+*.ipynb linguist-language=Jupyter\ Notebook
+
+*.py linguist-detectable=true
+*.py linguist-language=Python
+
 *.json linguist-documentation=true
 *.md linguist-documentation=true
 requirements.txt linguist-documentation=true
