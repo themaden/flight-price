@@ -1,0 +1,5 @@
+# GitHub Linguist Language Configuration
+*.py linguist-detectable=true
+*.json linguist-documentation=true
+*.md linguist-documentation=true
+requirements.txt linguist-documentation=true
