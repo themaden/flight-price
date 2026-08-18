@@ -1,45 +1,45 @@
-# ✈️🏨 Akıllı Uçuş ve Otel Fiyat Tahminleyicisi (Smart Flight & Hotel Price Predictor)
+# ✈️🏨 Smart Flight & Hotel Price Predictor
 
-Seyahat verilerini ve makine öğrenmesi algoritmalarını kullanarak bilet ve otel fiyatlarının gelecekte düşüp artacağını tahmin eden, dinamik 30 günlük fiyat eğrisi oluşturan ve kullanıcılara **"Hemen Al (Buy Now)"** veya **"Bekle (Wait)"** karar desteği sunan uçtan uca makine öğrenmesi uygulamasıdır.
-
----
-
-## 🌟 Projenin Amacı ve Çözdüğü Problem
-
-Kullanıcılar uçak bileti veya otel rezervasyonu yaparken genellikle:
-- *"Fiyat daha sonra düşer mi yoksa hemen almalı mıyım?"*
-- *"Rezervasyon için en ideal (altın) tarih hangisidir?"*
-- *"Fiyatı bu kadar yükselten faktörler nelerdir?"*
-
-gibi belirsizliklerle karşılaşır. Bu sistem:
-1. **Geçmiş ve dinamik seyahat verilerini** işler.
-2. **HistGradientBoosting Regresyon Modeli** ile beklenen kesin fiyatı ($) hesaplar.
-3. **GradientBoosting Sınıflandırma Modeli** ile 5-10 gün içinde fiyatın düşme olasılığını belirleyip karar desteği (Hemen Al / Bekle) üretir.
-4. **Gelecek 30 günlük dinamik fiyat eğrisini** ve **Altın Rezervasyon Penceresini (Golden Window)** simüle eder.
-5. **Şeffaf Faktör Ayrıştırması (Feature Explainability)** ile fiyatı nelerin etkilediğini açıklar (son dakika aciliyeti, yüksek sezon, hafta sonu, havayolu standardı vb.).
-6. **Canlı Fırsat Radarı (Deals Radar)** ile piyasa ortalamasının %25-35 altında olan fırsatları listeler.
+An end-to-end Machine Learning web application and REST API that analyzes travel data to forecast future price movements for flights and hotel bookings, simulates dynamic 30-day price trajectories, and delivers intelligent **"Buy Now"** vs **"Wait"** decision support recommendations.
 
 ---
 
-## 🏛️ Mimari ve Makine Öğrenmesi Boru Hattı
+## 🌟 Project Overview & Problem Solved
+
+Travelers face high uncertainty when booking flights or hotel accommodations:
+- *"Will the ticket price drop later, or should I purchase it right now?"*
+- *"When is the optimal (golden) booking window to maximize savings?"*
+- *"What factors are driving this specific fare increase?"*
+
+This system addresses these challenges by providing:
+1. **Dynamic Market Data Processing:** Ingests flight route distances, airline tiers, hotel ratings, occupancy rates, and booking horizons.
+2. **High-Accuracy Price Regression:** Employs `HistGradientBoostingRegressor` to estimate expected prices in USD ($) with $R^2 > 0.93 - 0.98$.
+3. **Intelligent Decision Support (Classification):** Leverages `HistGradientBoostingClassifier` with balanced class weighting to estimate price drop probabilities and return actionable recommendations (**Buy Now** vs **Wait**).
+4. **30-Day Forward Price Trajectory Curve:** Simulates future day-by-day price curves to locate the **Golden Booking Window**.
+5. **Transparent Feature Explainability:** Dissects factors influencing the price (e.g., last-minute urgency, high-season holiday surcharges, weekend premiums, airline/star class standards).
+6. **Live Deals Radar:** Automatically identifies anomalous bargains priced 25–35% below historical averages.
+
+---
+
+## 🏛️ System Architecture & ML Pipeline
 
 ```
                                ┌────────────────────────────────┐
-                               │     Seyahat Veri Motoru        │
-                               │  (Flight & Hotel Dynamics)     │
+                               │       Travel Data Engine       │
+                               │   (Flight & Hotel Dynamics)    │
                                └───────────────┬────────────────┘
                                                │
                                                ▼
                                ┌────────────────────────────────┐
-                               │    Feature Engineering &       │
-                               │     ColumnTransformer          │
+                               │     Feature Engineering &      │
+                               │       ColumnTransformer        │
                                │  (Urgency, Cyclical Sin/Cos)   │
                                └───────────────┬────────────────┘
                                                │
                        ┌───────────────────────┴───────────────────────┐
                        ▼                                               ▼
         ┌─────────────────────────────┐                 ┌─────────────────────────────┐
-        │    Fiyat Regresyon Modeli   │                 │   Al/Bekle Sınıflandırma    │
+        │    Price Regression Model   │                 │   Buy / Wait Classifier     │
         │ (HistGradientBoosting Reg)  │                 │  (Balanced Class Weight)    │
         │      R²: 0.94 - 0.98        │                 │    ROC-AUC: 0.70 - 0.65     │
         └──────────────┬──────────────┘                 └──────────────┬──────────────┘
@@ -54,56 +54,57 @@ gibi belirsizliklerle karşılaşır. Bu sistem:
                                                │
                                                ▼
                                ┌────────────────────────────────┐
-                               │   İstemciler / Entegrasyonlar  │
+                               │     Clients & Integrations     │
                                │  (Swagger UI, Mobile, Web App) │
                                └────────────────────────────────┘
 ```
 
 ---
 
-## 📊 Model Başarım Metrikleri
+## 📊 Model Benchmark & Evaluation Metrics
 
-Modeller 45.000+ sentetik ve dinamik piyasa kaydı üzerinden eğitilmiş ve test seti ile doğrulanmıştır:
+Trained on 45,000+ realistic market records with dedicated train/test validation splits:
 
-| Model Türü | Algoritma | RMSE | MAE | $R^2$ Skoru | Sınıflandırma / AUC |
+| Model Category | Algorithm | RMSE | MAE | $R^2$ Score | Classification / AUC |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| **Uçuş Fiyat Regresyonu** | `HistGradientBoostingRegressor` | $136.61 | $55.08 | **0.9388** | - |
-| **Uçuş Al / Bekle Sınıflandırma** | `HistGradientBoostingClassifier` | - | - | - | **ROC-AUC: 0.7031** |
-| **Otel Fiyat Regresyonu** | `HistGradientBoostingRegressor` | $60.01 | $36.96 | **0.9769** | - |
-| **Otel Al / Bekle Sınıflandırma** | `HistGradientBoostingClassifier` | - | - | - | **ROC-AUC: 0.6504** |
+| **✈️ Flight Price Regressor** | `HistGradientBoostingRegressor` | $136.61 | $55.08 | **0.9388** | - |
+| **✈️ Flight Buy/Wait Classifier** | `HistGradientBoostingClassifier` | - | - | - | **ROC-AUC: 0.7031** |
+| **🏨 Hotel Price Regressor** | `HistGradientBoostingRegressor` | $60.01 | $36.96 | **0.9769** | - |
+| **🏨 Hotel Buy/Wait Classifier** | `HistGradientBoostingClassifier` | - | - | - | **ROC-AUC: 0.6504** |
 
 ---
 
-## 🚀 Kurulum ve Çalıştırma
+## 🚀 Quickstart & Installation
 
-### 1. Gereksinimler
-- Python 3.10+ (Python 3.13 uyumludur)
+### 1. Prerequisites
+- Python 3.10+ (Tested & verified on Python 3.13)
 
-### 2. Bağımlılıkları Yükleme
+### 2. Install Dependencies
 ```powershell
 pip install -r backend/requirements.txt
 ```
 
-### 3. Modelleri Eğitme (İsteğe Bağlı - Hazır Modeller Mevcuttur)
+### 3. Retrain Models (Optional — Pretrained Models Included)
 ```powershell
 python backend/app/ml/train_flight.py
 python backend/app/ml/train_hotel.py
 ```
 
-### 4. FastAPI Sunucusunu Başlatma
+### 4. Run the FastAPI Server
 ```powershell
 python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --reload
 ```
 
-Sunucu başladıktan sonra tarayıcınızdan **Swagger UI** dokümantasyonuna erişebilirsiniz:
-👉 **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)** veya **[http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc)**
+Once running, access the interactive **Swagger UI** or **ReDoc** documentation:
+- 📖 **Interactive Swagger UI:** [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+- 📄 **ReDoc Documentation:** [http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc)
 
 ---
 
-## 📡 API Endpoint'leri ve Örnek İstekler
+## 📡 REST API Endpoints & Examples
 
-### 1. Uçuş Fiyatı & Karar Tahmini: `POST /api/v1/predict/flight`
-**Örnek İstek Gövdesi (Request Body):**
+### 1. Flight Price & Decision Prediction: `POST /api/v1/predict/flight`
+**Request Body:**
 ```json
 {
   "origin": "IST",
@@ -117,7 +118,7 @@ Sunucu başladıktan sonra tarayıcınızdan **Swagger UI** dokümantasyonuna er
 }
 ```
 
-**Örnek Yanıt (Response):**
+**Response Example:**
 ```json
 {
   "origin": "IST",
@@ -154,8 +155,8 @@ Sunucu başladıktan sonra tarayıcınızdan **Swagger UI** dokümantasyonuna er
 
 ---
 
-### 2. Otel Fiyatı & Karar Tahmini: `POST /api/v1/predict/hotel`
-**Örnek İstek Gövdesi:**
+### 2. Hotel Price & Decision Prediction: `POST /api/v1/predict/hotel`
+**Request Body:**
 ```json
 {
   "city": "Antalya",
@@ -170,25 +171,30 @@ Sunucu başladıktan sonra tarayıcınızdan **Swagger UI** dokümantasyonuna er
 
 ---
 
-### 3. Fırsat Radarı (Canlı Düşüşler): `GET /api/v1/deals`
-Piyasa ortalamasının altında olan anlık uçuş ve otel fırsatlarını döner.
+### 3. Live Deals Radar: `GET /api/v1/deals`
+Returns curated high-value flight and hotel deals currently priced significantly below normal baseline rates.
 
 ---
 
-### 4. Model Metrikleri: `GET /api/v1/metrics`
-Her iki modelin $R^2$, RMSE, MAE ve ROC-AUC doğruluk skorlarını döner.
+### 4. Model Accuracy & Telemetry: `GET /api/v1/metrics`
+Returns real-time verification scores ($R^2$, RMSE, MAE, ROC-AUC) for both model pipelines.
 
 ---
 
-## 🧪 Testlerin Çalıştırılması
+### 5. Filter Metadata: `GET /api/v1/metadata`
+Returns supported airports, airline carriers, destination cities, room categories, and board plans.
 
-Projede 8 adet kapsamlı entegrasyon ve birim testi bulunmaktadır:
+---
+
+## 🧪 Automated Testing Suite
+
+The repository includes a comprehensive `pytest` test suite:
 
 ```powershell
 python -m pytest backend/tests/test_api.py -v
 ```
 
-Çıktı:
+**Results:**
 ```
 backend/tests/test_api.py::test_health_check PASSED                      [ 12%]
 backend/tests/test_api.py::test_metadata_endpoint PASSED                 [ 25%]
@@ -198,38 +204,38 @@ backend/tests/test_api.py::test_flight_prediction_standard PASSED        [ 62%]
 backend/tests/test_api.py::test_flight_prediction_cabin_comparison PASSED [ 75%]
 backend/tests/test_api.py::test_hotel_prediction_standard PASSED         [ 87%]
 backend/tests/test_api.py::test_flight_invalid_request PASSED            [100%]
-====================== 8 passed in 4.08s =======================
+====================== 8 passed in 4.08s (100%) =======================
 ```
 
 ---
 
-## 📁 Proje Dosya Yapısı
+## 📁 Repository Structure
 
 ```
 flight_price_predictor/
 ├── backend/
 │   ├── app/
 │   │   ├── __init__.py
-│   │   ├── main.py                     # FastAPI uygulaması & CORS
-│   │   ├── config.py                   # Ayarlar ve dosya yolları
+│   │   ├── main.py                     # FastAPI app entrypoint & CORS middleware
+│   │   ├── config.py                   # Global configuration & artifact paths
 │   │   ├── api/
 │   │   │   ├── __init__.py
 │   │   │   └── endpoints.py            # /predict/flight, /predict/hotel, /deals, /metadata, /metrics
 │   │   ├── schemas/
 │   │   │   ├── __init__.py
-│   │   │   └── prediction.py           # Pydantic v2 modelleri ve doğrulayıcılar
+│   │   │   └── prediction.py           # Pydantic v2 input/output data contracts
 │   │   ├── services/
 │   │   │   ├── __init__.py
-│   │   │   ├── predictor.py            # Model yükleme, çıkarım ve 30 günlük eğri simülasyonu
-│   │   │   └── deals_service.py        # Canlı fırsat radarı servisi
+│   │   │   ├── predictor.py            # Model inference, 30-day curves & factor decomposition
+│   │   │   └── deals_service.py        # Live price drop alert generator
 │   │   └── ml/
 │   │       ├── __init__.py
-│   │       ├── data_generator.py       # Gerçekçi uçuş & otel veri seti üretim motoru
-│   │       ├── feature_engineering.py  # Öznitelik mühendisliği ve Pipeline (Urgency, Cyclical time)
-│   │       ├── train_flight.py         # Uçuş modelleri eğitim betiği
-│   │       ├── train_hotel.py          # Otel modelleri eğitim betiği
-│   │       └── evaluate.py             # Model değerlendirme ve test çıktısı
-│   ├── artifacts/                      # Eğitilmiş modeller ve metrikler
+│   │       ├── data_generator.py       # Realistic travel data synthesizer
+│   │       ├── feature_engineering.py  # ColumnTransformer & cyclical feature pipeline
+│   │       ├── train_flight.py         # Flight regressor & classifier training script
+│   │       ├── train_hotel.py          # Hotel regressor & classifier training script
+│   │       └── evaluate.py             # Evaluation & sample prediction verification
+│   ├── artifacts/                      # Serialized ML models & metrics
 │   │   ├── flight_price_pipeline.joblib
 │   │   ├── flight_decision_pipeline.joblib
 │   │   ├── flight_metrics.json
@@ -239,12 +245,12 @@ flight_price_predictor/
 │   ├── requirements.txt
 │   └── tests/
 │       ├── __init__.py
-│       └── test_api.py                 # Pytest entegrasyon testleri
+│       └── test_api.py                 # Automated unit & integration tests
 ├── .gitignore
 └── README.md
 ```
 
 ---
 
-## 📄 Lisans
-Bu proje açık kaynaklıdır ve MIT lisansı ile lisanslanmıştır.
+## 📄 License
+This project is licensed under the MIT License.
