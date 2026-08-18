@@ -1,0 +1,14 @@
+{
+  "regression": {
+    "rmse": 136.61,
+    "mae": 55.08,
+    "r2": 0.9388,
+    "mape": 10.8
+  },
+  "classification": {
+    "accuracy": 0.5016,
+    "roc_auc": 0.7031,
+    "f1": 0.3221
+  },
+  "training_samples": 25000
+}
